@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор</title>
+    <link rel="stylesheet" href="../static/style.css">
+</head>
+<body>
+
+<div class="calculator">
+    <input type="text" id="display" readonly>
+
+    <div class="buttons">
+        <button class="action" onclick="clearDisplay()">C</button>
+        <button class="action" onclick="backspace()">⌫</button>
+        <button class="operator" onclick="add('(')">(</button>
+        <button class="operator" onclick="add(')')">)</button>
+
+        <button onclick="add('7')">7</button>
+        <button onclick="add('8')">8</button>
+        <button onclick="add('9')">9</button>
+        <button class="operator" onclick="add('/')">÷</button>
+
+        <button onclick="add('4')">4</button>
+        <button onclick="add('5')">5</button>
+        <button onclick="add('6')">6</button>
+        <button class="operator" onclick="add('*')">×</button>
+
+        <button onclick="add('1')">1</button>
+        <button onclick="add('2')">2</button>
+        <button onclick="add('3')">3</button>
+        <button class="operator" onclick="add('-')">−</button>
+
+        <button onclick="add('0')">0</button>
+        <button onclick="add('.')">.</button>
+        <button class="operator" onclick="add('%')">%</button>
+        <button class="operator" onclick="add('+')">+</button>
+    </div>
+     <button class="equal" onclick="calculate()">=</button>
+</div>
+
+<script>
+const display = document.getElementById('display');
+
+function add(value) {
+    display.value += value;
+}
+
+function clearDisplay() {
+    display.value = '';
+}
+
+function backspace() {
+    display.value = display.value.slice(0, -1);
+}
+
+function formatExpression(expr) {
+    const complexPercentRegex = /(\d+(?:\.\d+)?)\s*([\+\-\*\/])\s*(\d+(?:\.\d+)?)%/g;
+    
+    if (complexPercentRegex.test(expr)) {
+        return expr.replace(complexPercentRegex, (match, base, operator, percent) => {
+            return `${base} ${operator} (${base} * ${percent} / 100)`;
+        });
+    }
+    
+    return expr.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+}
+
+async function calculate() {
+    if (!display.value) return;
+
+    const formattedExpression = formatExpression(display.value);
+
+    try {
+        const response = await fetch('/calculate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                expression: formattedExpression // Отправляем уже подготовленное выражение
+            })
+        });
+
+        const data = await response.json();
+        display.value = data.result;
+    } catch {
+        display.value = 'Ошибка';
+    }
+}
+
+document.addEventListener('keydown', (event) => {
+    const key = event.key;
+    if ('0123456789+-*/.()%'.includes(key)) {
+        add(key);
+    }
+
+    if (key === 'Enter') {
+        event.preventDefault();
+        calculate();
+    }
+
+    if (key === 'Backspace') {
+        backspace();
+    }
+
+    if (key === 'Escape') {
+        clearDisplay();
+    }
+});
+</script>
+
+</body>
+</html>
